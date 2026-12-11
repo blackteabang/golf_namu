@@ -1,6 +1,6 @@
 const app = {
     // 푸터에 보이는 버전. 캐시된 예전 스크립트면 이 숫자가 안 바뀐다.
-    APP_VERSION: '20261121a',
+    APP_VERSION: '20261211a',
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
@@ -1437,8 +1437,10 @@ const app = {
         const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
         const detect = (typeof GolfInstall !== 'undefined') ? GolfInstall : null;
         this._installEnv = {
-            ios: !!(detect && detect.isIOS(ua)),
+            ios: !!(detect && detect.isIOS(ua, typeof navigator !== 'undefined' ? navigator : null)),
             inApp: !!(detect && detect.isInApp(ua)),
+            chrome: !!(detect && detect.isChromeIOS(ua)),
+            kakao: !!(detect && detect.isKakao(ua)),
             kakaoAndroid: !!(detect && detect.isKakaoAndroid(ua))
         };
         window.addEventListener('beforeinstallprompt', (event) => {
@@ -1454,6 +1456,8 @@ const app = {
         const go = document.getElementById('install-banner-go');
         const link = document.getElementById('install-banner-link');
         const close = document.getElementById('install-banner-close');
+        const sheetClose = document.getElementById('install-sheet-close');
+        const copyBtn = document.getElementById('install-sheet-copy');
         const menu = document.getElementById('install-menu-btn');
         if (go) go.addEventListener('click', () => this.activateInstall());
         if (link) link.addEventListener('click', (event) => {
@@ -1462,9 +1466,19 @@ const app = {
             this.activateInstall();
         });
         if (close) close.addEventListener('click', () => this.dismissInstallBanner());
+        if (sheetClose) sheetClose.addEventListener('click', () => this.dismissInstallBanner());
+        if (copyBtn) copyBtn.addEventListener('click', () => this.copyInstallLink());
         if (menu) menu.addEventListener('click', () => this.refreshInstallBanner(true));
         this.registerAppWorker();
         this.refreshInstallBanner(false);
+    },
+
+    installDismissedAt() {
+        try {
+            return Number(this.lsGet('golf_a2hs_dismissed_at')) || 0;
+        } catch (error) {
+            return 0;
+        }
     },
 
     installStandalone() {
@@ -1476,10 +1490,11 @@ const app = {
         if (typeof GolfInstall === 'undefined') return;
         const env = {
             standalone: this.installStandalone(),
-            dismissedAt: Number(this.lsGet('golf_a2hs_dismissed_at')) || 0,
+            dismissedAt: this.installDismissedAt(),
             now: Date.now(),
             hasPrompt: !!this._installPrompt,
             ios: !!(this._installEnv && this._installEnv.ios),
+            chrome: !!(this._installEnv && this._installEnv.chrome),
             inApp: !!(this._installEnv && this._installEnv.inApp),
             force: !!force
         };
@@ -1488,7 +1503,80 @@ const app = {
             this.hideInstallBanner();
             return;
         }
-        this.presentInstallBanner(GolfInstall.modeOf(env));
+        const mode = GolfInstall.modeOf(env);
+        if (String(mode).indexOf('ios') === 0) {
+            this.hideInstallBanner();
+            this.presentInstallSheet(mode);
+            return;
+        }
+        this.hideInstallSheet();
+        this.presentInstallBanner(mode);
+    },
+
+    presentInstallSheet(mode) {
+        const sheet = document.getElementById('install-sheet');
+        if (!sheet || typeof GolfInstall === 'undefined' || !GolfInstall.guideFor) return;
+        const guide = GolfInstall.guideFor(mode);
+        const title = document.getElementById('install-sheet-title');
+        const lead = document.getElementById('install-sheet-lead');
+        const steps = document.getElementById('install-sheet-steps');
+        const pointer = document.getElementById('install-sheet-pointer');
+        const open = document.getElementById('install-sheet-open');
+        const copyBtn = document.getElementById('install-sheet-copy');
+        if (title) title.textContent = guide.title;
+        if (lead) lead.textContent = guide.lead;
+        if (steps) {
+            steps.innerHTML = '';
+            (guide.steps || []).forEach((step) => {
+                const li = document.createElement('li');
+                li.textContent = step;
+                steps.appendChild(li);
+            });
+        }
+        if (pointer) {
+            pointer.hidden = !guide.pointer;
+            pointer.textContent = guide.pointer || '';
+        }
+        const kakao = mode === 'ios-inapp' && this._installEnv && this._installEnv.kakao;
+        if (open) {
+            open.hidden = !(guide.kakaoOpen && kakao);
+            if (!open.hidden) open.href = GolfInstall.kakaoExternal(window.location.href);
+        }
+        if (copyBtn) copyBtn.hidden = !guide.copyLink;
+        sheet.hidden = false;
+        if (document.body && document.body.classList) document.body.classList.add('install-open');
+    },
+
+    hideInstallSheet() {
+        const sheet = document.getElementById('install-sheet');
+        if (sheet) sheet.hidden = true;
+    },
+
+    async copyInstallLink() {
+        const url = window.location.href;
+        const button = document.getElementById('install-sheet-copy');
+        let copied = false;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+                copied = true;
+            }
+        } catch (error) {
+            copied = false;
+        }
+        if (!copied) {
+            const input = document.createElement('textarea');
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+            if (input.remove) input.remove();
+        }
+        if (button) {
+            const previous = button.textContent;
+            button.textContent = copied ? '복사됨' : '복사 실패';
+            setTimeout(() => { button.textContent = previous; }, 1500);
+        }
     },
 
     presentInstallBanner(mode) {
@@ -1517,6 +1605,7 @@ const app = {
     hideInstallBanner() {
         const banner = document.getElementById('install-banner');
         if (banner) banner.hidden = true;
+        this.hideInstallSheet();
         if (document.body && document.body.classList) document.body.classList.remove('install-open');
     },
 
