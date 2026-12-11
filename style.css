@@ -928,6 +928,144 @@ body.install-open {
     padding-bottom: 84px;
 }
 
+.install-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    padding: 0 12px 72px;
+}
+
+.install-sheet[hidden] {
+    display: none;
+}
+
+.install-sheet-card {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    color: var(--text-main);
+    border-radius: 20px 20px 16px 16px;
+    padding: 16px 16px 12px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+    position: relative;
+}
+
+.install-sheet-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.install-share-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 163, 108, 0.12);
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+
+.install-sheet-card h3 {
+    margin: 0 36px 6px 0;
+    font-size: 1.05rem;
+}
+
+#install-sheet-lead {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+#install-sheet-steps {
+    margin: 0 0 8px 1.1rem;
+    padding: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+#install-sheet-steps li + li {
+    margin-top: 6px;
+}
+
+.install-sheet-pointer {
+    margin: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--primary);
+}
+
+.install-sheet-pointer[hidden] {
+    display: none;
+}
+
+.install-sheet-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.install-sheet-actions:empty,
+.install-sheet-open[hidden],
+.install-sheet-copy[hidden] {
+    display: none;
+}
+
+.install-sheet-open,
+.install-sheet-copy {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.install-sheet-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary);
+    color: #fff;
+}
+
+.install-sheet-copy {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: var(--text-main);
+}
+
+.install-sheet-arrow {
+    width: 0;
+    height: 0;
+    margin: 8px auto 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 12px solid #fff;
+    filter: drop-shadow(0 3px 1px rgba(15, 23, 42, 0.08));
+}
+
 #app-version {
     display: inline-block;
     margin-left: 0.35rem;

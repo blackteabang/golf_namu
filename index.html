@@ -12,9 +12,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="싱글벙글">
-    <link rel="manifest" href="manifest.webmanifest?v=20261121a">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261121a">
-    <link rel="stylesheet" href="style.css?v=20261121a">
+    <link rel="manifest" href="manifest.webmanifest?v=20261211a">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261211a">
+    <link rel="stylesheet" href="style.css?v=20261211a">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
@@ -179,6 +179,27 @@
             <p>&copy; 2026 수원~나무가 만들었지롱~ <span id="app-version">v…</span></p>
             <button type="button" id="install-menu-btn" class="install-menu-btn">앱 설치</button>
         </footer>
+        <div id="install-sheet" class="install-sheet" hidden>
+            <div class="install-sheet-card" role="dialog" aria-modal="true" aria-labelledby="install-sheet-title">
+                <button type="button" id="install-sheet-close" class="install-sheet-close" aria-label="닫기">✕</button>
+                <div class="install-share-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="28" height="28">
+                        <path d="M12 4v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="5" y="11" width="14" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </div>
+                <h3 id="install-sheet-title">홈 화면에 추가</h3>
+                <p id="install-sheet-lead"></p>
+                <ol id="install-sheet-steps"></ol>
+                <p id="install-sheet-pointer" class="install-sheet-pointer"></p>
+                <div class="install-sheet-actions">
+                    <a id="install-sheet-open" class="install-sheet-open" hidden>Safari에서 열기</a>
+                    <button type="button" id="install-sheet-copy" class="install-sheet-copy" hidden>링크 복사</button>
+                </div>
+                <div class="install-sheet-arrow" aria-hidden="true"></div>
+            </div>
+        </div>
         <aside id="install-banner" class="install-banner" hidden>
             <div class="install-banner-copy">
                 <strong id="install-banner-title">홈 화면에 추가</strong>
@@ -192,12 +213,12 @@
 
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <script src="firebase-config.js?v=20261121a"></script>
-    <script src="score.js?v=20261121a"></script>
-    <script src="history-match.js?v=20261121a"></script>
-    <script src="history-stats.js?v=20261121a"></script>
-    <script src="sync-model.js?v=20261121a"></script>
-    <script src="install-prompt.js?v=20261121a"></script>
-    <script src="app.js?v=20261121a"></script>
+    <script src="firebase-config.js?v=20261211a"></script>
+    <script src="score.js?v=20261211a"></script>
+    <script src="history-match.js?v=20261211a"></script>
+    <script src="history-stats.js?v=20261211a"></script>
+    <script src="sync-model.js?v=20261211a"></script>
+    <script src="install-prompt.js?v=20261211a"></script>
+    <script src="app.js?v=20261211a"></script>
 </body>
 </html>
