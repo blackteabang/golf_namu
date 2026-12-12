@@ -535,6 +535,7 @@
             handy: profile.handy,
             isActive: profile.isActive,
             updatedAt: profile.updatedAt,
+            rankExcluded: profile.rankExcluded === true,
             score: score.score,
             scoreUpdatedAt: score.score == null ? (score.scoreUpdatedAt || 0) : score.scoreUpdatedAt
         });
@@ -668,6 +669,7 @@
             handy: profile.handy,
             isActive: profile.isActive,
             updatedAt: Math.max(Number(current.updatedAt) || 0, Number(next.updatedAt) || 0),
+            rankExcluded: profile.rankExcluded === true,
             score: hasScore(scoreSource) ? Number(scoreSource.score) : null,
             scoreUpdatedAt: Math.max(Number(current.scoreUpdatedAt) || 0, Number(next.scoreUpdatedAt) || 0)
         });
