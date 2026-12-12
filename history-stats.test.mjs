@@ -349,4 +349,17 @@ function game(date, players, extra = {}) {
     assert.equal(fresh.root, true);
 }
 
+{
+    const summary = summarize([
+        game('2026-10-02', [
+            player('참가자', 4, 0),
+            Object.assign(player('빠짐', 0, 0), { rankExcluded: true })
+        ], { id: 910 })
+    ], { now: NOW });
+    const played = summary.rankingAll.find((row) => row.name === '참가자');
+    const skipped = summary.rankingAll.find((row) => row.name === '빠짐');
+    assert.equal(played.wins, 1);
+    assert.equal(skipped, undefined);
+}
+
 console.log('history stats tests passed');

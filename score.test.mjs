@@ -91,6 +91,14 @@ assert.deepEqual(Array.from(rankPlayers([
     { name: 'blank2', score: null, handy: 0 }
 ], true).ranks), [1, 2, 3], '미입력은 0점과 공동이 아니다');
 
+const excludedRank = rankPlayers([
+    { name: '빠름', score: 1, handy: 0 },
+    { name: '제외됨', score: 0, handy: 0, rankExcluded: true },
+    { name: '보통', score: 4, handy: 0 }
+], false);
+assert.deepEqual(Array.from(excludedRank.players, (p) => p.name), ['빠름', '보통', '제외됨']);
+assert.deepEqual(Array.from(excludedRank.ranks), [1, 2, null], '순위 제외는 번호를 받지 않고 다른 순위도 밀지 않는다');
+
 // 실데이터: 스코어가 같아도 핸디가 낮으면 앞선다. 나무·굿샷만 스코어와 핸디가 같아 공동 5위.
 const live = [
     ['핸디깡패', 12, 11],
