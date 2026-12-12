@@ -606,4 +606,29 @@ assert.equal(GolfSync.REST_POLL_MS, 1500);
     assert.equal(sync.nextUpdates(replaced.state), null);
 }
 
+{
+    const local = state([player(1, '민수', 11, 83, { updatedAt: 1, scoreUpdatedAt: 20 })]);
+    local.players[0].strokes = 85;
+    local.players[0].mulligan = 2;
+    const acked = state([player(1, '민수', 11, null, { updatedAt: 1 })]);
+    const updates = diffUpdates(local, acked);
+    jsonEqual(updates['scores/1'], { score: 83, strokes: 85, mulligan: 2, updatedAt: 20 });
+    const roundTrip = stateFromSnapshot({
+        schemaVersion: 2,
+        players: { 1: { id: 1, name: '민수', handy: 11, isActive: true, updatedAt: 1 } },
+        scores: { 1: updates['scores/1'] }
+    }).state.players[0];
+    assert.equal(roundTrip.score, 83);
+    assert.equal(roundTrip.strokes, 85);
+    assert.equal(roundTrip.mulligan, 2);
+    const legacy = stateFromSnapshot({
+        schemaVersion: 2,
+        players: { 1: { id: 1, name: '민수', handy: 0, isActive: true, updatedAt: 1 } },
+        scores: { 1: { score: 12, updatedAt: 5 } }
+    }).state.players[0];
+    assert.equal(legacy.score, 12);
+    assert.equal(legacy.strokes, null);
+    assert.equal(legacy.mulligan, 0);
+}
+
 console.log('sync-model tests passed');
