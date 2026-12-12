@@ -88,11 +88,6 @@ header {
     display: block;
 }
 
-#step-rooms.glass-card {
-    padding-left: 0.7rem;
-    padding-right: 0.7rem;
-}
-
 .section-header {
     display: flex;
     justify-content: space-between;
@@ -432,30 +427,23 @@ input:focus {
 
 .rooms-grid {
     display: grid;
-    gap: 0;
+    gap: 1.2rem;
 }
 
 .room-card {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    margin: 0;
-    box-shadow: none;
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.room-card + .room-card {
-    margin-top: 0.9rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid #d5dee8;
+    background: var(--item-bg);
+    border-radius: 14px;
+    padding: 0.8rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+    border: 2px solid transparent;
+    transition: all 0.25s ease;
 }
 
 .room-card.drag-over {
+    border-color: var(--primary);
     background: #f0fdf4;
-    border-radius: 12px;
-    box-shadow: inset 0 0 0 2px var(--primary);
-    transform: none;
+    transform: scale(1.01);
+    box-shadow: 0 8px 25px rgba(0, 163, 108, 0.18);
 }
 
 .room-header {
@@ -517,7 +505,7 @@ input:focus {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 8px 0;
+    padding: 8px 4px;
     background: transparent;
     border: none;
     border-bottom: 1px solid #e2e8f0;
@@ -602,55 +590,13 @@ input:focus {
     opacity: 0.8;
 }
 
-#leaderboard td.over-par {
-    white-space: nowrap;
-    font-size: 0.95rem;
-    font-weight: 400;
-    letter-spacing: normal;
-}
-
-.mulligan-note,
-.mulligan-num {
-    letter-spacing: 0;
-    word-spacing: 0;
-    white-space: nowrap;
-}
-
-.mulligan-note {
-    display: inline-block;
-    font-size: 0.75em;
-    font-weight: 600;
-}
-
-.mulligan-num {
-    margin-left: -0.06em;
-}
-
 .score-input {
-    width: 52px;
+    width: 65px;
     text-align: center;
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 1rem;
     background: #ffffff;
     cursor: pointer;
-    padding: 8px 2px;
-}
-
-.mulligan-input {
-    width: 42px;
-}
-
-.room-player .player-handy-badge {
-    min-width: 0;
-    padding: 4px 6px;
-    font-size: 0.7rem;
-}
-
-.room-player .player-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .room-empty-placeholder {
@@ -754,21 +700,11 @@ th:nth-child(2), td:nth-child(2) {
     font-weight: 600;
 }
 
-/* Numeric columns. 오버파는 타수와 멀 표시가 함께 들어가 너비를 더 쓴다. */
-th:nth-child(3), th:nth-child(5),
-td:nth-child(3), td:nth-child(5) {
-    width: 46px;
+/* Numeric columns */
+th:nth-child(3), th:nth-child(4), th:nth-child(5),
+td:nth-child(3), td:nth-child(4), td:nth-child(5) {
+    width: 55px;
     text-align: center;
-}
-
-th:nth-child(4), td:nth-child(4) {
-    text-align: center;
-}
-
-#leaderboard th,
-#leaderboard td {
-    padding-left: 4px;
-    padding-right: 4px;
 }
 
 #leaderboard tr.rank-1 td:first-child { color: var(--primary); font-weight: 800; font-size: 1.1rem; }

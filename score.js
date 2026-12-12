@@ -24,37 +24,6 @@
         return getOverPar(score) - parseHandicap(handy);
     }
 
-    // 쓰지 않은 멀리건. 빈 값과 음수는 0이다.
-    function parseMulligan(value) {
-        if (value === undefined || value === null || value === '' || isNaN(value)) return 0;
-        const n = parseInt(value, 10);
-        if (isNaN(n) || n < 0) return 0;
-        return n;
-    }
-
-    // 반영 타수 = 입력 타수 − 멀. 타수가 없으면 null.
-    function effectiveScore(strokes, mulligan) {
-        if (strokes === undefined || strokes === null || strokes === '' || isNaN(strokes)) return null;
-        return Number(strokes) - parseMulligan(mulligan);
-    }
-
-    function rawStrokes(player) {
-        if (!player) return null;
-        if (player.strokes !== undefined && player.strokes !== null && player.strokes !== '' && !isNaN(player.strokes)) {
-            return Number(player.strokes);
-        }
-        if (hasScore(player)) return Number(player.score) + parseMulligan(player.mulligan);
-        return null;
-    }
-
-    function formatPlayerStrokes(player) {
-        const raw = rawStrokes(player);
-        if (raw === null) return '-';
-        const mulligan = parseMulligan(player && player.mulligan);
-        if (mulligan > 0) return raw + ' (<span class="mulligan-note">멀<span class="mulligan-num">-' + mulligan + '</span></span>)';
-        return String(hasScore(player) ? player.score : raw);
-    }
-
     function formatNet(net) {
         if (net === undefined || net === null || isNaN(net)) return '0';
         net = Number(net);
@@ -107,10 +76,6 @@
         getOverPar,
         parseHandicap,
         getNetScore,
-        parseMulligan,
-        effectiveScore,
-        rawStrokes,
-        formatPlayerStrokes,
         formatNet,
         compareRank,
         samePlace,

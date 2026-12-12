@@ -87,39 +87,15 @@
         return Number.isNaN(n) ? 0 : n;
     }
 
-    // 비어 있으면 null(계산은 0). 0은 입력칸에 남긴 값이라 null과 구분한다.
-    function storedMulligan(player) {
-        if (!player || player.mulligan == null || player.mulligan === '' || isNaN(player.mulligan)) return null;
-        var n = parseInt(player.mulligan, 10);
-        if (isNaN(n) || n < 0) return null;
-        return n;
-    }
-
-    function mulliganOf(player) {
-        var n = storedMulligan(player);
-        return n == null ? 0 : n;
-    }
-
-    function explicitStrokes(player) {
-        if (!player || player.strokes == null || player.strokes === '' || isNaN(player.strokes)) return null;
-        return Number(player.strokes);
-    }
-
     function clonePlayer(player) {
         if (!player) return player;
-        var stored = storedMulligan(player);
-        var used = stored == null ? 0 : stored;
-        var strokes = explicitStrokes(player);
-        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
         return {
             id: normalizeId(player.id),
             name: player.name || '',
             handy: handyOf(player.handy),
             isActive: player.isActive !== false,
             updatedAt: Number(player.updatedAt) || 0,
-            score: score,
-            strokes: strokes,
-            mulligan: stored,
+            score: hasScore(player) ? Number(player.score) : null,
             scoreUpdatedAt: Number(player.scoreUpdatedAt) || 0
         };
     }
@@ -133,15 +109,12 @@
             round: record.round || 1,
             sessionId: record.sessionId || undefined,
             players: (record.players || []).map(function (player) {
-                var row = {
+                return {
                     name: player.name,
                     score: player.score,
                     handy: player.handy,
                     net: player.net
                 };
-                if (player.strokes != null && player.strokes !== '' && !isNaN(player.strokes)) row.strokes = Number(player.strokes);
-                if (mulliganOf(player) > 0) row.mulligan = mulliganOf(player);
-                return row;
             })
         };
     }
@@ -292,19 +265,11 @@
     }
 
     function serverScore(player) {
-        if (!player) return null;
-        var strokes = explicitStrokes(player);
-        var stored = storedMulligan(player);
-        var used = stored == null ? 0 : stored;
-        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
-        if (score == null) return null;
-        var body = {
-            score: score,
+        if (!hasScore(player)) return null;
+        return {
+            score: Number(player.score),
             updatedAt: Number(player.scoreUpdatedAt) || 0
         };
-        if (strokes != null) body.strokes = strokes;
-        if (stored != null) body.mulligan = stored;
-        return body;
     }
 
     function serverHistory(record) {
@@ -326,7 +291,7 @@
         var right = b ? serverScore(b) : null;
         if (!left && !right) return true;
         if (!left || !right) return false;
-        return left.score === right.score && left.updatedAt === right.updatedAt && (left.strokes == null ? null : left.strokes) === (right.strokes == null ? null : right.strokes) && storedMulligan(left) === storedMulligan(right);
+        return left.score === right.score && left.updatedAt === right.updatedAt;
     }
 
     function sameHistory(a, b) {
@@ -359,9 +324,7 @@
         var leftHas = hasScore(player);
         var rightHas = hasScore(other);
         if (leftHas !== rightHas) return true;
-        if (leftHas && Number(player.score) !== Number(other.score)) return true;
-        if (explicitStrokes(player) !== explicitStrokes(other)) return true;
-        return storedMulligan(player) !== storedMulligan(other);
+        return leftHas && Number(player.score) !== Number(other.score);
     }
 
     function stateFromSnapshot(raw) {
@@ -398,14 +361,9 @@
             var scoreNode = scoreMap[String(id)] || scoreMap[key] || null;
             var score = null;
             var scoreUpdatedAt = 0;
-            var strokes = null;
-            var mulligan = null;
             if (scoreNode && typeof scoreNode === 'object' && hasScore(scoreNode)) {
                 score = Number(scoreNode.score);
                 scoreUpdatedAt = Number(scoreNode.updatedAt) || 0;
-                if (scoreNode.strokes != null && scoreNode.strokes !== '' && !isNaN(scoreNode.strokes)) strokes = Number(scoreNode.strokes);
-                mulligan = storedMulligan(scoreNode);
-                if (strokes != null) score = strokes - (mulligan == null ? 0 : mulligan);
             } else if (scoreNode != null && scoreNode !== '' && !isNaN(Number(scoreNode)) && typeof scoreNode !== 'object') {
                 score = Number(scoreNode);
             } else if (hasScore(player)) {
@@ -419,8 +377,6 @@
                 isActive: player.isActive,
                 updatedAt: player.updatedAt,
                 score: score,
-                strokes: strokes,
-                mulligan: mulligan,
                 scoreUpdatedAt: scoreUpdatedAt
             });
         });
@@ -510,16 +466,8 @@
     }
 
     function scoreTuple(player) {
-        var strokes = explicitStrokes(player);
-        var stored = storedMulligan(player);
-        var used = stored == null ? 0 : stored;
-        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
-        return {
-            score: score,
-            strokes: strokes,
-            mulligan: stored,
-            scoreUpdatedAt: Number(player && player.scoreUpdatedAt) || 0
-        };
+        if (!player || !hasScore(player)) return { score: null, scoreUpdatedAt: Number(player && player.scoreUpdatedAt) || 0 };
+        return { score: Number(player.score), scoreUpdatedAt: Number(player.scoreUpdatedAt) || 0 };
     }
 
     function pickScore(localPlayer, remotePlayer, ackedPlayer, scoreTomb) {
@@ -580,8 +528,6 @@
             isActive: profile.isActive,
             updatedAt: profile.updatedAt,
             score: score.score,
-            strokes: score.strokes,
-            mulligan: score.mulligan,
             scoreUpdatedAt: score.score == null ? (score.scoreUpdatedAt || 0) : score.scoreUpdatedAt
         });
     }
@@ -715,8 +661,6 @@
             isActive: profile.isActive,
             updatedAt: Math.max(Number(current.updatedAt) || 0, Number(next.updatedAt) || 0),
             score: hasScore(scoreSource) ? Number(scoreSource.score) : null,
-            strokes: explicitStrokes(scoreSource),
-            mulligan: storedMulligan(scoreSource),
             scoreUpdatedAt: Math.max(Number(current.scoreUpdatedAt) || 0, Number(next.scoreUpdatedAt) || 0)
         });
     }
@@ -802,7 +746,7 @@
             if (!leftScore && rightScore) {
                 updates['scores/' + id] = null;
                 any = true;
-            } else if (leftScore && !sameScore(left, right)) {
+            } else if (leftScore && (!rightScore || leftScore.score !== rightScore.score || leftScore.updatedAt !== rightScore.updatedAt)) {
                 updates['scores/' + id] = leftScore;
                 any = true;
             }
