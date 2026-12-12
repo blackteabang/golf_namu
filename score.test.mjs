@@ -57,6 +57,8 @@ assert.equal(getOverPar(null), 0);
 
 assert.equal(GolfScore.parseMulligan(''), 0);
 assert.equal(GolfScore.parseMulligan(null), 0);
+assert.equal(GolfScore.parseMulligan(0), 0);
+assert.equal(GolfScore.parseMulligan('0'), 0);
 assert.equal(GolfScore.parseMulligan(-2), 0);
 assert.equal(GolfScore.parseMulligan('2'), 2);
 assert.equal(GolfScore.effectiveScore(85, 2), 83);
@@ -67,7 +69,13 @@ const strokeLabel = GolfScore.formatPlayerStrokes({ strokes: 85, mulligan: 2, sc
 assert.equal(strokeLabel.includes('85 ('), true);
 assert.equal(strokeLabel.includes('>멀<span class="mulligan-num">-2</span>'), true);
 assert.equal(strokeLabel.includes('멀 -'), false);
+assert.equal(GolfScore.formatPlayerStrokes({ strokes: 85, mulligan: 0, score: 85 }), '85');
 assert.equal(GolfScore.formatPlayerStrokes({ score: 12 }), '12');
+const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const header = page.slice(page.indexOf('<thead>'), page.indexOf('</thead>'));
+assert.equal(header.indexOf('핸디') < header.indexOf('오버파'), true);
+assert.equal(header.includes('순위'), true);
+assert.equal(header.includes('스코어'), true);
 const withMulligan = { strokes: 85, mulligan: 2, score: 83, handy: 11 };
 const plain = { score: 80, handy: 0 };
 assert.equal(compareRank(withMulligan, plain) < 0, true);

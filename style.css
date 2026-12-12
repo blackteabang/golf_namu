@@ -602,10 +602,11 @@ input:focus {
     opacity: 0.8;
 }
 
-#leaderboard td:nth-child(3) {
+#leaderboard td.over-par {
     white-space: nowrap;
-    font-size: 0.78rem;
-    letter-spacing: 0;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: normal;
 }
 
 .mulligan-note,
@@ -617,6 +618,8 @@ input:focus {
 
 .mulligan-note {
     display: inline-block;
+    font-size: 0.75em;
+    font-weight: 600;
 }
 
 .mulligan-num {
@@ -751,11 +754,21 @@ th:nth-child(2), td:nth-child(2) {
     font-weight: 600;
 }
 
-/* Numeric columns */
-th:nth-child(3), th:nth-child(4), th:nth-child(5),
-td:nth-child(3), td:nth-child(4), td:nth-child(5) {
-    width: 55px;
+/* Numeric columns. 오버파는 타수와 멀 표시가 함께 들어가 너비를 더 쓴다. */
+th:nth-child(3), th:nth-child(5),
+td:nth-child(3), td:nth-child(5) {
+    width: 46px;
     text-align: center;
+}
+
+th:nth-child(4), td:nth-child(4) {
+    text-align: center;
+}
+
+#leaderboard th,
+#leaderboard td {
+    padding-left: 4px;
+    padding-right: 4px;
 }
 
 #leaderboard tr.rank-1 td:first-child { color: var(--primary); font-weight: 800; font-size: 1.1rem; }
