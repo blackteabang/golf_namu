@@ -12,9 +12,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="싱글벙글">
-    <link rel="manifest" href="manifest.webmanifest?v=20261212f">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261212f">
-    <link rel="stylesheet" href="style.css?v=20261212f">
+    <link rel="manifest" href="manifest.webmanifest?v=20261212g">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261212g">
+    <link rel="stylesheet" href="style.css?v=20261212g">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,6 +54,8 @@
                     </div>
                     <button type="button" id="open-add-player-btn" class="btn-outline btn-new-player">+ 신규 참여자</button>
                 </div>
+                <button type="button" id="karrot-import-btn" class="btn-outline btn-karrot">당근 캡처로 등록</button>
+                <input type="file" id="karrot-file" accept="image/*" multiple hidden>
                 <div class="player-list-container">
                     <ul id="player-list">
                         <!-- Players will be added here -->
@@ -157,6 +159,29 @@
             </div>
         </main>
 
+        <div id="karrot-modal" class="player-modal" hidden>
+            <div class="player-modal-card karrot-card" role="dialog" aria-modal="true" aria-labelledby="karrot-title">
+                <h3 id="karrot-title">당근 명단</h3>
+                <div id="karrot-progress" hidden>
+                    <p id="karrot-progress-label">명단을 읽는 중</p>
+                    <div class="karrot-bar" aria-hidden="true"><div id="karrot-progress-fill"></div></div>
+                </div>
+                <div id="karrot-review" hidden>
+                    <p class="karrot-lead">인식한 이름을 확인하고 오늘 참여할 사람을 고르세요. 고르지 않은 사람은 비참여가 됩니다.</p>
+                    <div id="karrot-rows"></div>
+                    <div class="karrot-add">
+                        <input id="karrot-extra" type="text" maxlength="20" placeholder="빠진 이름" aria-label="빠진 이름">
+                        <button type="button" id="karrot-extra-btn" class="btn-outline">추가</button>
+                    </div>
+                    <p id="karrot-count" class="karrot-count"></p>
+                    <div class="player-modal-actions">
+                        <button type="button" id="karrot-cancel" class="btn-outline">취소</button>
+                        <button type="button" id="karrot-apply" class="btn-primary">적용</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div id="add-player-modal" class="player-modal" hidden>
             <div class="player-modal-card" role="dialog" aria-modal="true" aria-labelledby="add-player-title">
                 <h3 id="add-player-title">신규 참여자</h3>
@@ -213,12 +238,13 @@
 
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <script src="firebase-config.js?v=20261212f"></script>
-    <script src="score.js?v=20261212f"></script>
-    <script src="history-match.js?v=20261212f"></script>
-    <script src="history-stats.js?v=20261212f"></script>
-    <script src="sync-model.js?v=20261212f"></script>
-    <script src="install-prompt.js?v=20261212f"></script>
-    <script src="app.js?v=20261212f"></script>
+    <script src="firebase-config.js?v=20261212g"></script>
+    <script src="score.js?v=20261212g"></script>
+    <script src="history-match.js?v=20261212g"></script>
+    <script src="history-stats.js?v=20261212g"></script>
+    <script src="sync-model.js?v=20261212g"></script>
+    <script src="install-prompt.js?v=20261212g"></script>
+    <script src="karrot-import.js?v=20261212g"></script>
+    <script src="app.js?v=20261212g"></script>
 </body>
 </html>
