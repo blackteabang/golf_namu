@@ -47,14 +47,6 @@
         return null;
     }
 
-    function formatPlayerStrokes(player) {
-        const raw = rawStrokes(player);
-        if (raw === null) return '-';
-        const mulligan = parseMulligan(player && player.mulligan);
-        if (mulligan > 0) return raw + ' (멀-' + mulligan + ')';
-        return String(raw);
-    }
-
     function formatNet(net) {
         if (net === undefined || net === null || isNaN(net)) return '0';
         net = Number(net);
@@ -110,7 +102,6 @@
         parseMulligan,
         effectiveScore,
         rawStrokes,
-        formatPlayerStrokes,
         formatNet,
         compareRank,
         samePlace,
