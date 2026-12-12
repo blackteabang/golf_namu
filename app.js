@@ -1,6 +1,6 @@
 const app = {
     // 푸터에 보이는 버전. 캐시된 예전 스크립트면 이 숫자가 안 바뀐다.
-    APP_VERSION: '20261212f',
+    APP_VERSION: '20261212g',
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
@@ -503,6 +503,11 @@ const app = {
             p.score = null;
             p.scoreUpdatedAt = scoredAt;
         });
+        this.players.forEach(p => {
+            if (!p.rankExcluded) return;
+            delete p.rankExcluded;
+            p.updatedAt = scoredAt;
+        });
         
         // 사람들을 무작위로 마구마구 섞어요! (Shuffle)
         const shuffled = [...activePlayers].sort(() => Math.random() - 0.5);
@@ -538,18 +543,23 @@ const app = {
                 if (!player) return;
 
                 playersHTML += `
-                    <div class="room-player" 
+                    <div class="room-player${player.rankExcluded ? ' rank-excluded' : ''}" 
                          draggable="true" 
                          data-player-id="${player.id}" 
                          data-room-idx="${index}">
                         <div class="drag-handle" title="드래그하여 다른 방으로 이동">
                             <span>⠿</span>
                         </div>
-                        <span class="player-name">${player.name}</span>
+                        <span class="player-name">${this.escapeHtml(player.name)}</span>
                         <div class="player-input-group">
                             <span class="player-handy-badge" title="클릭하여 핸디 수정" onclick="app.editPlayerHandy(${player.id})">
                                 핸디: ${player.handy} <small>✏️</small>
                             </span>
+                            <button type="button"
+                                    class="btn-rank-exclude${player.rankExcluded ? ' is-on' : ''}"
+                                    aria-pressed="${player.rankExcluded ? 'true' : 'false'}"
+                                    title="이번 경기 순위 제외"
+                                    onclick="event.stopPropagation(); app.toggleRankExcluded(${player.id})">제외</button>
                             <input type="text" 
                                    class="score-input" 
                                    placeholder="타수" 
@@ -589,6 +599,16 @@ const app = {
         });
 
         this.initRoomDragAndDrop();
+    },
+
+    toggleRankExcluded(playerId) {
+        const player = this.players.find(p => p.id === playerId);
+        if (!player) return;
+        if (player.rankExcluded) delete player.rankExcluded;
+        else player.rankExcluded = true;
+        player.updatedAt = Date.now();
+        this.saveToStorage();
+        this.renderRooms();
     },
 
     addRoom() {
@@ -1014,12 +1034,16 @@ const app = {
     saveToHistory(rankedPlayers) {
         const now = Date.now();
         const sessionId = this.ensureGameSessionId();
-        const snapshot = rankedPlayers.map(p => ({
-            name: p.name,
-            score: this.hasScore(p) ? p.score : 0,
-            handy: p.handy,
-            net: this.getNetScore(p.score, p.handy)
-        }));
+        const snapshot = rankedPlayers.map(p => {
+            const row = {
+                name: p.name,
+                score: this.hasScore(p) ? p.score : 0,
+                handy: p.handy,
+                net: this.getNetScore(p.score, p.handy)
+            };
+            if (p.rankExcluded) row.rankExcluded = true;
+            return row;
+        });
 
         const beforeKeys = new Set((this.history || []).map(record => this.historyStorageKey(record)));
         const result = GolfHistory.upsertHistory(this.history, snapshot, {
@@ -1319,12 +1343,13 @@ const app = {
             
             const ranking = GolfScore.rankPlayers(record.players, false);
             const rows = ranking.players.map((p, i) => {
+                const excluded = !!p.rankExcluded;
                 const rank = ranking.ranks[i];
-                const place = rank <= 3 ? ` place-${rank}` : '';
+                const place = !excluded && rank <= 3 ? ` place-${rank}` : '';
                 const score = this.formatNet(this.getNetScore(p.score, p.handy));
                 return `
-                <div class="history-player-row${rank === 1 ? ' winner' : ''}">
-                    <span class="rank${place}">${rank}위</span>
+                <div class="history-player-row${!excluded && rank === 1 ? ' winner' : ''}${excluded ? ' rank-excluded' : ''}">
+                    <span class="rank${place}">${excluded ? '제외' : rank + '위'}</span>
                     <span class="name">${this.escapeHtml(p.name)}</span>
                     <span class="stats">오버파: ${p.score} | H: ${p.handy} | <span class="net">스코어: ${score}</span></span>
                 </div>`;
@@ -1364,6 +1389,7 @@ const app = {
 
         this.resultsBody.innerHTML = '';
         rankedPlayers.forEach((player, index) => {
+            const excluded = !!player.rankExcluded;
             const isScoreEmpty = !this.hasScore(player);
             const finalScore = this.getNetScore(player.score, player.handy);
             const rank = ranks ? ranks[index] : index + 1;
@@ -1372,13 +1398,14 @@ const app = {
             const finalScoreDisplay = (isMidGame && isScoreEmpty) ? '-' : this.formatNet(finalScore);
 
             const tr = document.createElement('tr');
-            if (rank <= 3) tr.className = `rank-${rank}`;
+            if (excluded) tr.className = 'rank-excluded';
+            else if (rank <= 3) tr.className = `rank-${rank}`;
             tr.innerHTML = `
-                <td>${rank}</td>
+                <td>${excluded ? '제외' : rank}</td>
                 <td>${this.escapeHtml(player.name)}</td>
                 <td>${scoreDisplay}</td>
                 <td>${player.handy}</td>
-                <td style="font-weight: 700; color: var(--primary-light)">${finalScoreDisplay}</td>
+                <td style="font-weight: 700; color: ${excluded ? 'var(--text-muted)' : 'var(--primary-light)'}">${finalScoreDisplay}</td>
             `;
             this.resultsBody.appendChild(tr);
         });
@@ -2535,6 +2562,10 @@ const app = {
             this.players.forEach(p => {
                 p.score = null;
                 p.scoreUpdatedAt = clearedAt;
+                if (p.rankExcluded) {
+                    delete p.rankExcluded;
+                    p.updatedAt = clearedAt;
+                }
             });
             this.rooms = [];
             this.touchRooms();

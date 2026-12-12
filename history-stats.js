@@ -128,7 +128,7 @@
         var order = [];
         var indexByName = {};
         (players || []).forEach(function (player) {
-            if (!player) return;
+            if (!player || player.rankExcluded) return;
             var name = String(player.name || '').trim();
             if (!name) return;
             var known = indexByName[name];

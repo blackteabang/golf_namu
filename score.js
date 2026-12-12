@@ -66,9 +66,21 @@
         return ranks;
     }
 
+    function isRankExcluded(player) {
+        return !!(player && player.rankExcluded);
+    }
+
     function rankPlayers(players, isMidGame) {
-        const ordered = (players || []).slice().sort((a, b) => compareRank(a, b, !!isMidGame));
-        return { players: ordered, ranks: competitionRanks(ordered, !!isMidGame) };
+        const list = players || [];
+        const included = list.filter((player) => !isRankExcluded(player));
+        const excluded = list.filter((player) => isRankExcluded(player));
+        const ordered = included.slice().sort((a, b) => compareRank(a, b, !!isMidGame));
+        const ranks = competitionRanks(ordered, !!isMidGame);
+        excluded.forEach((player) => {
+            ordered.push(player);
+            ranks.push(null);
+        });
+        return { players: ordered, ranks: ranks };
     }
 
     global.GolfScore = {
@@ -80,6 +92,7 @@
         compareRank,
         samePlace,
         competitionRanks,
+        isRankExcluded,
         rankPlayers
     };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

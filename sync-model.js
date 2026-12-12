@@ -89,7 +89,7 @@
 
     function clonePlayer(player) {
         if (!player) return player;
-        return {
+        var copy = {
             id: normalizeId(player.id),
             name: player.name || '',
             handy: handyOf(player.handy),
@@ -98,6 +98,8 @@
             score: hasScore(player) ? Number(player.score) : null,
             scoreUpdatedAt: Number(player.scoreUpdatedAt) || 0
         };
+        if (player.rankExcluded === true) copy.rankExcluded = true;
+        return copy;
     }
 
     function cloneHistoryRecord(record) {
@@ -109,12 +111,14 @@
             round: record.round || 1,
             sessionId: record.sessionId || undefined,
             players: (record.players || []).map(function (player) {
-                return {
+                var row = {
                     name: player.name,
                     score: player.score,
                     handy: player.handy,
                     net: player.net
                 };
+                if (player.rankExcluded === true) row.rankExcluded = true;
+                return row;
             })
         };
     }
@@ -255,13 +259,15 @@
     }
 
     function serverPlayer(player) {
-        return {
+        var body = {
             id: normalizeId(player.id),
             name: player.name || '',
             handy: handyOf(player.handy),
             isActive: player.isActive !== false,
             updatedAt: Number(player.updatedAt) || 0
         };
+        if (player.rankExcluded === true) body.rankExcluded = true;
+        return body;
     }
 
     function serverScore(player) {
@@ -283,7 +289,7 @@
         if (!a || !b) return false;
         var left = serverPlayer(a);
         var right = serverPlayer(b);
-        return left.id === right.id && left.name === right.name && left.handy === right.handy && left.isActive === right.isActive && left.updatedAt === right.updatedAt;
+        return left.id === right.id && left.name === right.name && left.handy === right.handy && left.isActive === right.isActive && left.updatedAt === right.updatedAt && !!left.rankExcluded === !!right.rankExcluded;
     }
 
     function sameScore(a, b) {
@@ -317,7 +323,8 @@
         if (!player || !other) return true;
         return (player.name || '') !== (other.name || '')
             || handyOf(player.handy) !== handyOf(other.handy)
-            || (player.isActive !== false) !== (other.isActive !== false);
+            || (player.isActive !== false) !== (other.isActive !== false)
+            || (player.rankExcluded === true) !== (other.rankExcluded === true);
     }
 
     function scoreFieldsDiffer(player, other) {
@@ -376,6 +383,7 @@
                 handy: player.handy,
                 isActive: player.isActive,
                 updatedAt: player.updatedAt,
+                rankExcluded: player.rankExcluded === true,
                 score: score,
                 scoreUpdatedAt: scoreUpdatedAt
             });
