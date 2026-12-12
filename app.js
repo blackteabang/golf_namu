@@ -1,6 +1,6 @@
 const app = {
     // 푸터에 보이는 버전. 캐시된 예전 스크립트면 이 숫자가 안 바뀐다.
-    APP_VERSION: '20261212g',
+    APP_VERSION: '20261212h',
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
@@ -558,8 +558,8 @@ const app = {
                             <button type="button"
                                     class="btn-rank-exclude${player.rankExcluded ? ' is-on' : ''}"
                                     aria-pressed="${player.rankExcluded ? 'true' : 'false'}"
-                                    title="이번 경기 순위 제외"
-                                    onclick="event.stopPropagation(); app.toggleRankExcluded(${player.id})">제외</button>
+                                    title="${player.rankExcluded ? '순위에 다시 포함' : '이번 경기 순위 제외'}"
+                                    onclick="event.stopPropagation(); app.toggleRankExcluded(${player.id})">${player.rankExcluded ? '포함' : '제외'}</button>
                             <input type="text" 
                                    class="score-input" 
                                    placeholder="타수" 

@@ -606,4 +606,34 @@ assert.equal(GolfSync.REST_POLL_MS, 1500);
     assert.equal(sync.nextUpdates(replaced.state), null);
 }
 
+{
+    const sync = createSyncClient();
+    sync.hydrated = true;
+    const local = state([player(1, '유리', 6, 70, { updatedAt: 20, scoreUpdatedAt: 30 })]);
+    local.players[0].rankExcluded = true;
+    sync.acked = state([player(1, '유리', 6, 80, { updatedAt: 10, scoreUpdatedAt: 10 })]);
+    const echoed = sync.ingest({
+        schemaVersion: 2,
+        players: { 1: { id: 1, name: '유리', handy: 6, isActive: true, updatedAt: 10 } },
+        scores: { 1: { score: 80, updatedAt: 10 } }
+    }, local);
+    assert.equal(echoed.state.players[0].rankExcluded, true, '동기화 병합 뒤에도 순위 제외가 남는다');
+    assert.equal(echoed.state.players[0].score, 70);
+
+    const remoteWins = sync.ingest({
+        schemaVersion: 2,
+        players: { 1: { id: 1, name: '유리', handy: 6, isActive: true, updatedAt: 40, rankExcluded: true } },
+        scores: { 1: { score: 70, updatedAt: 20 } }
+    }, state([player(1, '유리', 6, 71, { updatedAt: 10, scoreUpdatedAt: 50 })]));
+    assert.equal(remoteWins.state.players[0].rankExcluded, true, '다른 폰의 제외가 최신 프로필로 온다');
+    assert.equal(remoteWins.state.players[0].score, 71);
+
+    const acked = state([player(1, '유리', 6, 80, { updatedAt: 10, scoreUpdatedAt: 10 })]);
+    const updates = diffUpdates(local, acked);
+    assert.equal(updates.players, undefined);
+    assert.equal(updates['players/1'].rankExcluded, true);
+    const written = GolfSync.applyWrittenUpdates(acked, updates);
+    assert.equal(written.players[0].rankExcluded, true);
+}
+
 console.log('sync-model tests passed');

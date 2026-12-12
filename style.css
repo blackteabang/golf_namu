@@ -542,8 +542,10 @@ input:focus {
     background: #f0fdf4;
 }
 
-.room-player.rank-excluded {
-    opacity: 0.55;
+.room-player.rank-excluded .drag-handle,
+.room-player.rank-excluded .player-name,
+.room-player.rank-excluded .player-handy-badge {
+    opacity: 0.45;
 }
 
 .btn-rank-exclude {
