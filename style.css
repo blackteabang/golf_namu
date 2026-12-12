@@ -602,13 +602,36 @@ input:focus {
     opacity: 0.8;
 }
 
+#leaderboard td:nth-child(3) {
+    white-space: nowrap;
+    font-size: 0.78rem;
+}
+
 .score-input {
-    width: 65px;
+    width: 52px;
     text-align: center;
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 0.95rem;
     background: #ffffff;
     cursor: pointer;
+    padding: 8px 2px;
+}
+
+.mulligan-input {
+    width: 42px;
+}
+
+.room-player .player-handy-badge {
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 0.7rem;
+}
+
+.room-player .player-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .room-empty-placeholder {

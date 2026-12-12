@@ -55,6 +55,20 @@ assert.equal(hasScore({}), false);
 assert.equal(getOverPar(0), 0);
 assert.equal(getOverPar(null), 0);
 
+assert.equal(GolfScore.parseMulligan(''), 0);
+assert.equal(GolfScore.parseMulligan(null), 0);
+assert.equal(GolfScore.parseMulligan(-2), 0);
+assert.equal(GolfScore.parseMulligan('2'), 2);
+assert.equal(GolfScore.effectiveScore(85, 2), 83);
+assert.equal(GolfScore.effectiveScore(85, ''), 85);
+assert.equal(GolfScore.effectiveScore('', 2), null);
+assert.equal(getNetScore(GolfScore.effectiveScore(85, 2), 11), 0, '85에서 멀 2를 빼면 오버파 11, 핸디 11이면 스코어 0');
+assert.equal(GolfScore.formatPlayerStrokes({ strokes: 85, mulligan: 2, score: 83 }), '85 (멀-2)');
+assert.equal(GolfScore.formatPlayerStrokes({ score: 12 }), '12');
+const withMulligan = { strokes: 85, mulligan: 2, score: 83, handy: 11 };
+const plain = { score: 80, handy: 0 };
+assert.equal(compareRank(withMulligan, plain) < 0, true);
+
 // --- 순위: 낮은 스코어 승리, 동점이면 핸디가 낮은 쪽 ---
 const a = { name: 'A', score: 2, handy: -4 }; // net +6
 const b = { name: 'B', score: 2, handy: 18 }; // net -16
