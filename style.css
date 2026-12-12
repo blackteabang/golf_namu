@@ -605,6 +605,22 @@ input:focus {
 #leaderboard td:nth-child(3) {
     white-space: nowrap;
     font-size: 0.78rem;
+    letter-spacing: 0;
+}
+
+.mulligan-note,
+.mulligan-num {
+    letter-spacing: 0;
+    word-spacing: 0;
+    white-space: nowrap;
+}
+
+.mulligan-note {
+    display: inline-block;
+}
+
+.mulligan-num {
+    margin-left: -0.06em;
 }
 
 .score-input {

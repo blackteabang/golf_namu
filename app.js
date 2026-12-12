@@ -1,6 +1,6 @@
 const app = {
     // 푸터에 보이는 버전. 캐시된 예전 스크립트면 이 숫자가 안 바뀐다.
-    APP_VERSION: '20261212c',
+    APP_VERSION: '20261212d',
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
@@ -1393,7 +1393,7 @@ const app = {
                 <div class="history-player-row${rank === 1 ? ' winner' : ''}">
                     <span class="rank${place}">${rank}위</span>
                     <span class="name">${this.escapeHtml(p.name)}</span>
-                    <span class="stats">오버파: ${p.score} | H: ${p.handy} | <span class="net">스코어: ${score}</span></span>
+                    <span class="stats">오버파: ${GolfScore.formatPlayerStrokes(p)} | H: ${p.handy} | <span class="net">스코어: ${score}</span></span>
                 </div>`;
             }).join('');
             const winners = ranking.players.filter((_, i) => ranking.ranks[i] === 1);
@@ -1435,7 +1435,7 @@ const app = {
             const finalScore = this.getNetScore(player.score, player.handy);
             const rank = ranks ? ranks[index] : index + 1;
             
-            const scoreDisplay = isScoreEmpty ? '-' : player.score;
+            const scoreDisplay = isScoreEmpty ? '-' : GolfScore.formatPlayerStrokes(player);
             const finalScoreDisplay = (isMidGame && isScoreEmpty) ? '-' : this.formatNet(finalScore);
 
             const tr = document.createElement('tr');
