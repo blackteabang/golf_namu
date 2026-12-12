@@ -40,38 +40,20 @@ const players = [
     { id: 8, name: '민수', handy: 9, isActive: true, updatedAt: 1 }
 ];
 
-assert.equal(GolfKarrot.matchNickname('id버미', players, {}).playerId, 1);
-assert.equal(GolfKarrot.matchNickname('율전마돈나', players, {}).playerId, 2);
-assert.equal(GolfKarrot.matchNickname('목표는굿샷', players, {}).playerId, 3);
-assert.equal(GolfKarrot.matchNickname('족팡매', players, {}).playerId, 4);
-assert.equal(GolfKarrot.matchNickname('작은거인', players, {}).playerId, 5);
-assert.equal(GolfKarrot.matchNickname('Pretty박정희', players, {}).playerId, 6);
-assert.equal(GolfKarrot.matchNickname('버미', players, {}).kind, 'exact');
-assert.equal(GolfKarrot.matchNickname('나무늘보', players, {}).playerId, 7);
-assert.equal(GolfKarrot.matchNickname('버미이', players, {}).kind, 'fuzzy');
-assert.equal(GolfKarrot.matchNickname('새친구', players, {}).kind, 'new');
-assert.equal(GolfKarrot.matchNickname('id버미', players, { 'id버미': 8 }).playerId, 8, '저장된 별칭이 시드보다 먼저다');
-
 let seq = 20;
-const applied = GolfKarrot.applyImport(players, {}, [
-    { nickname: 'id버미', choice: 1 },
-    { nickname: '작은거인', choice: 5 },
-    { nickname: '새친구', choice: 'new' },
-    { nickname: '민수', choice: 'skip' }
-], 50, () => seq++);
+const applied = GolfKarrot.applyImport(players, ['버미', 'id버미', '새친구'], 50, () => seq++);
 
-assert.equal(applied.players.length, players.length + 1);
+assert.equal(applied.players.length, players.length + 2);
+assert.equal(applied.players.find((p) => p.id === 1).isActive, true);
+assert.equal(applied.players.find((p) => p.id === 1).handy, 8);
+assert.equal(applied.players.find((p) => p.name === 'id버미').handy, 0);
+assert.equal(applied.players.find((p) => p.name === 'id버미').isActive, true);
 assert.equal(applied.players.find((p) => p.name === '새친구').handy, 0);
 assert.equal(applied.players.find((p) => p.name === '새친구').isActive, true);
-assert.equal(applied.players.find((p) => p.id === 1).isActive, true);
-assert.equal(applied.players.find((p) => p.id === 5).isActive, true);
 assert.equal(applied.players.find((p) => p.id === 8).isActive, false);
 assert.equal(applied.players.find((p) => p.id === 8).updatedAt, 50);
 assert.equal(applied.players.find((p) => p.id === 2).isActive, false);
-assert.equal(applied.aliases['id버미'], 1);
-assert.equal(applied.aliases['작은거인'], 5);
-assert.equal(applied.aliases['목표는굿샷'], 3, '있는 선수 별칭은 적용 때 심는다');
-assert.equal(applied.aliases['새친구'], undefined);
-assert.equal(applied.players.every((p) => players.some((old) => old.id === p.id) || p.name === '새친구'), true);
+assert.equal(applied.players.filter((p) => p.id === 1).length, 1);
+assert.equal(applied.aliases, undefined);
 
 console.log('karrot import tests passed');

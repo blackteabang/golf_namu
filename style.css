@@ -279,24 +279,35 @@ input:focus {
 
 .karrot-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
     border-top: 1px solid #d5dee8;
 }
 
 .karrot-row-name {
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.karrot-row-kind {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
+.karrot-remove {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+    color: #64748b;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
 }
 
-.karrot-row select,
 .karrot-add input {
     width: 100%;
     min-height: 44px;

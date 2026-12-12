@@ -4,7 +4,6 @@ const app = {
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
-    aliases: {},
     // 🎲 3명씩 짜여진 조들을 담아둘 바구니예요.
     rooms: [],
     // 🏆 과거의 경기 기록이에요. 통계는 이 목록을 읽기만 하고, 선택 월은 화면에서만 기억해요.
@@ -205,11 +204,13 @@ const app = {
         }
         const karrotRows = document.getElementById('karrot-rows');
         if (karrotRows) {
-            karrotRows.addEventListener('change', (event) => {
-                const select = event.target;
-                if (!select || !select.dataset || select.dataset.karrotChoice == null) return;
-                this.readKarrotChoices();
-                this.updateKarrotCount();
+            karrotRows.addEventListener('click', (event) => {
+                const button = event.target.closest ? event.target.closest('[data-karrot-remove]') : null;
+                if (!button) return;
+                const index = Number(button.dataset.karrotRemove);
+                if (!this._karrotNames || !this._karrotNames[index]) return;
+                this._karrotNames.splice(index, 1);
+                this.renderKarrotReview();
             });
         }
         const addModal = document.getElementById('add-player-modal');
@@ -421,13 +422,7 @@ const app = {
                 if (this._karrotToken !== token) return;
                 texts.push(result && result.data && result.data.text ? result.data.text : '');
             }
-            const nicknames = GolfKarrot.extractNicknames(texts.join('\n'));
-            this._karrotRows = GolfKarrot.matchNicknames(nicknames, this.players, this.aliases).map((row) => ({
-                nickname: row.nickname,
-                playerId: row.playerId,
-                kind: row.kind,
-                choice: row.playerId == null ? 'new' : String(row.playerId)
-            }));
+            this._karrotNames = GolfKarrot.extractNicknames(texts.join('\n'));
             this._karrotBusy = false;
             this.renderKarrotReview();
         } catch (error) {
@@ -438,13 +433,6 @@ const app = {
         }
     },
 
-    karrotKindLabel(kind) {
-        if (kind === 'alias') return '별칭';
-        if (kind === 'exact') return '같은 이름';
-        if (kind === 'fuzzy') return '비슷한 이름';
-        return '새 이름';
-    },
-
     renderKarrotReview() {
         const progress = document.getElementById('karrot-progress');
         const review = document.getElementById('karrot-review');
@@ -452,76 +440,47 @@ const app = {
         if (progress) progress.hidden = true;
         if (review) review.hidden = false;
         if (!rowsEl) return;
-        const options = (this.players || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
-        if (!this._karrotRows.length) {
+        const names = this._karrotNames || [];
+        if (!names.length) {
             rowsEl.innerHTML = '<p class="karrot-lead">인식된 이름이 없습니다. 아래에서 직접 추가하세요.</p>';
         } else {
-            rowsEl.innerHTML = this._karrotRows.map((row, index) => {
-                const playerOptions = options.map((player) => {
-                    const selected = String(row.choice) === String(player.id) ? ' selected' : '';
-                    return `<option value="${player.id}"${selected}>${this.escapeHtml(player.name)} (핸디 ${player.handy})</option>`;
-                }).join('');
-                return `
-                    <div class="karrot-row">
-                        <div>
-                            <div class="karrot-row-name">${this.escapeHtml(row.nickname)}</div>
-                            <div class="karrot-row-kind">${this.karrotKindLabel(row.kind)}</div>
-                        </div>
-                        <select data-karrot-choice="${index}" aria-label="${this.escapeHtml(row.nickname)} 연결">
-                            ${playerOptions}
-                            <option value="new"${row.choice === 'new' ? ' selected' : ''}>새 참여자로 추가</option>
-                            <option value="skip"${row.choice === 'skip' ? ' selected' : ''}>제외</option>
-                        </select>
-                    </div>
-                `;
-            }).join('');
+            rowsEl.innerHTML = names.map((name, index) => `
+                <div class="karrot-row">
+                    <span class="karrot-row-name">${this.escapeHtml(name)}</span>
+                    <button type="button" class="karrot-remove" data-karrot-remove="${index}" aria-label="${this.escapeHtml(name)} 빼기">×</button>
+                </div>
+            `).join('');
         }
         this.updateKarrotCount();
-    },
-
-    readKarrotChoices() {
-        document.querySelectorAll('[data-karrot-choice]').forEach((select) => {
-            const index = Number(select.dataset.karrotChoice);
-            if (this._karrotRows && this._karrotRows[index]) this._karrotRows[index].choice = select.value;
-        });
     },
 
     updateKarrotCount() {
         const countEl = document.getElementById('karrot-count');
         if (!countEl) return;
-        const count = (this._karrotRows || []).filter((row) => row.choice !== 'skip').length;
-        countEl.textContent = `참여 ${count}명 · 나머지 참여자는 비참여`;
+        const count = (this._karrotNames || []).length;
+        countEl.textContent = `등록 ${count}명 · 나머지 참여자는 비참여`;
     },
 
     addKarrotName() {
         const input = document.getElementById('karrot-extra');
         const nickname = input ? input.value.trim() : '';
-        if (!nickname || !window.GolfKarrot) return;
-        this.readKarrotChoices();
-        const key = GolfKarrot.normalize(nickname);
-        if ((this._karrotRows || []).some((row) => GolfKarrot.normalize(row.nickname) === key)) {
-            if (input) input.value = '';
+        if (!nickname) return;
+        if (!this._karrotNames) this._karrotNames = [];
+        if (this._karrotNames.some((name) => name === nickname)) {
+            input.value = '';
             return;
         }
-        const match = GolfKarrot.matchNickname(nickname, this.players, this.aliases);
-        this._karrotRows.push({
-            nickname: match.nickname,
-            playerId: match.playerId,
-            kind: match.kind,
-            choice: match.playerId == null ? 'new' : String(match.playerId)
-        });
+        this._karrotNames.push(nickname);
         if (input) input.value = '';
         this.renderKarrotReview();
     },
 
     applyKarrotImport() {
         if (!window.GolfKarrot) return;
-        this.readKarrotChoices();
-        const chosen = (this._karrotRows || []).filter((row) => row.choice !== 'skip' && String(row.nickname || '').trim());
-        if (!chosen.length && !confirm('선택한 이름이 없습니다. 모두 비참여로 바꿀까요?')) return;
-        const result = GolfKarrot.applyImport(this.players, this.aliases, this._karrotRows, Date.now(), () => this.allocateId());
+        const names = (this._karrotNames || []).map((name) => String(name || '').trim()).filter(Boolean);
+        if (!names.length && !confirm('선택한 이름이 없습니다. 모두 비참여로 바꿀까요?')) return;
+        const result = GolfKarrot.applyImport(this.players, names, Date.now(), () => this.allocateId());
         this.players = result.players;
-        this.aliases = result.aliases || {};
         this.saveToStorage();
         this.renderPlayerList();
         this.closeKarrotModal();
@@ -1911,7 +1870,6 @@ const app = {
             players: this.players || [],
             rooms: this.rooms || [],
             history: this.history || [],
-            aliases: this.aliases || {},
             roomsUpdatedAt: this.roomsUpdatedAt || 0,
             live: this.live || this.emptyLive()
         };
@@ -1919,7 +1877,6 @@ const app = {
 
     persistLocalOnly() {
         this.lsSet('golf_bet_players', JSON.stringify(this.players || []));
-        this.lsSet('golf_bet_aliases', JSON.stringify(this.aliases || {}));
         this.lsSet('golf_bet_current_rooms', JSON.stringify(this.rooms || []));
         this.lsSet('golf_bet_history', JSON.stringify(this.history || []));
         this.lsSet('golf_bet_rooms_updated_at', String(this.roomsUpdatedAt || 0));
@@ -1934,7 +1891,6 @@ const app = {
     // 💾 우리의 정보를 인터넷 브라우저의 '비밀 창고(로컬 스토리지)'에 저장하는 기능들이에요.
     saveToStorage() {
         this.lsSet('golf_bet_players', JSON.stringify(this.players));
-        this.lsSet('golf_bet_aliases', JSON.stringify(this.aliases || {}));
         this.markEdit();
         this.publishLive(this.currentStep);
         this.queueSync({ announce: true });
@@ -2340,7 +2296,6 @@ const app = {
                 this.players = result.state.players;
                 this.rooms = result.state.rooms;
                 this.history = result.state.history;
-                this.aliases = result.state.aliases || {};
                 this.roomsUpdatedAt = result.state.roomsUpdatedAt || 0;
                 this.persistLocalOnly();
             }
@@ -2713,10 +2668,6 @@ const app = {
         const savedPlayers = this.lsGet('golf_bet_players');
         if (savedPlayers) {
             this.players = JSON.parse(savedPlayers);
-        }
-        const savedAliases = this.lsGet('golf_bet_aliases');
-        if (savedAliases) {
-            try { this.aliases = JSON.parse(savedAliases) || {}; } catch (e) { this.aliases = {}; }
         }
         
         const savedHistory = this.lsGet('golf_bet_history');

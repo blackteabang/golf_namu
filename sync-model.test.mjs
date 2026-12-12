@@ -607,28 +607,22 @@ assert.equal(GolfSync.REST_POLL_MS, 1500);
 }
 
 {
-    const local = state([player(1, '민수', 5, null, { updatedAt: 3 })]);
-    local.players[0].isActive = false;
-    local.aliases = { 'id버미': 1, '그대로': 1 };
-    const acked = state([player(1, '민수', 5, null, { updatedAt: 1 })]);
-    acked.players[0].isActive = true;
-    acked.aliases = { '그대로': 1, '서버만': 9 };
+    const local = state([player(1, '민수', 5, null, { updatedAt: 3 }), player(2, '유리', 4, null, { updatedAt: 1 })]);
+    local.players[0].isActive = true;
+    local.players[1].isActive = false;
+    const acked = state([player(1, '민수', 5, null, { updatedAt: 1 }), player(2, '유리', 4, null, { updatedAt: 1 })]);
+    acked.players[0].isActive = false;
+    acked.players[1].isActive = true;
     const updates = diffUpdates(local, acked);
     assert.equal(updates.players, undefined);
-    assert.equal(updates['players/1'].isActive, false);
-    assert.equal(updates['aliases/id버미'], 1);
-    assert.equal(updates['aliases/그대로'], undefined);
-    assert.equal(updates['aliases/서버만'], undefined);
+    assert.equal(updates['players/1'].isActive, true);
+    assert.equal(updates['players/2'].isActive, false);
+    assert.equal(Object.keys(updates).some((key) => key === 'players'), false);
     const patches = groupRestPatches(updates);
-    assert.equal(patches.some((patch) => patch.path === 'players' && patch.method === 'PATCH' && patch.body['1'].isActive === false), true);
-    assert.equal(patches.some((patch) => patch.path === 'aliases' && patch.body['id버미'] === 1 && patch.body['서버만'] === undefined), true);
-    const round = stateFromSnapshot({
-        schemaVersion: 2,
-        players: { 1: { id: 1, name: '민수', handy: 5, isActive: true, updatedAt: 1 } },
-        aliases: { 'id버미': 1 }
-    }).state;
-    assert.equal(round.aliases['id버미'], 1);
-    assert.equal(round.players.length, 1);
+    const playersPatch = patches.find((patch) => patch.path === 'players');
+    assert.equal(playersPatch.method, 'PATCH');
+    assert.equal(playersPatch.body['1'].isActive, true);
+    assert.equal(playersPatch.body['2'].isActive, false);
 }
 
 console.log('sync-model tests passed');

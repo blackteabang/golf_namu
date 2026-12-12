@@ -48,22 +48,9 @@
             players: [],
             rooms: [],
             history: [],
-            aliases: {},
             roomsUpdatedAt: 0,
             live: emptyLive()
         };
-    }
-
-    function cloneAliases(value) {
-        var out = {};
-        if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-        Object.keys(value).forEach(function (key) {
-            var id = value[key];
-            if (id && typeof id === 'object') id = id.playerId;
-            if (id == null || id === '') return;
-            out[key] = normalizeId(id);
-        });
-        return out;
     }
 
     function clone(value) {
@@ -78,7 +65,6 @@
                 return (room || []).map(function (id) { return id; });
             }),
             history: (src.history || []).map(cloneHistoryRecord),
-            aliases: cloneAliases(src.aliases),
             roomsUpdatedAt: src.roomsUpdatedAt || 0,
             live: normalizeLive(src.live)
         };
@@ -356,7 +342,6 @@
                     history: objectToArray(raw.history).filter(function (record) {
                         return record && typeof record === 'object';
                     }).map(cloneHistoryRecord),
-                    aliases: cloneAliases(raw.aliases),
                     roomsUpdatedAt: raw.rooms == null ? 0 : (Number(raw.updatedAt) || 0),
                     live: normalizeLive(raw.live)
                 }
@@ -420,7 +405,6 @@
                 players: players,
                 rooms: decodeRooms(raw.rooms),
                 history: history,
-                aliases: cloneAliases(raw.aliases),
                 roomsUpdatedAt: Number(raw.roomsUpdatedAt) || 0,
                 live: normalizeLive(raw.live)
             }
@@ -658,7 +642,6 @@
             rooms: rooms.rooms,
             history: mergeHistory(baseLocal, baseRemote, baseAcked, tombs),
             roomsUpdatedAt: rooms.roomsUpdatedAt,
-            aliases: mergeAliases(baseLocal, baseRemote, baseAcked),
             live: mergeLive(baseLocal, baseRemote, baseAcked)
         };
     }
@@ -735,20 +718,9 @@
             players: players,
             rooms: decodeRooms(roomsSource.rooms),
             history: history,
-            aliases: cloneAliases(Object.assign({}, (incoming && incoming.aliases) || {}, (lastGood && lastGood.aliases) || {}, (local && local.aliases) || {})),
             roomsUpdatedAt: roomsTime,
             live: normalizeLive((local && local.live) || (lastGood && lastGood.live))
         };
-    }
-
-    function mergeAliases(local, remote, acked) {
-        var out = cloneAliases(remote && remote.aliases);
-        var base = cloneAliases(acked && acked.aliases);
-        var mine = cloneAliases(local && local.aliases);
-        Object.keys(mine).forEach(function (key) {
-            if (String(mine[key]) !== String(base[key] == null ? '' : base[key])) out[key] = mine[key];
-        });
-        return out;
     }
 
     function diffUpdates(local, acked) {
@@ -804,14 +776,6 @@
             updates.live = normalizeLive(local.live);
             any = true;
         }
-
-        var localAliases = cloneAliases(local && local.aliases);
-        var ackedAliases = cloneAliases(acked && acked.aliases);
-        Object.keys(localAliases).forEach(function (key) {
-            if (String(localAliases[key]) === String(ackedAliases[key] == null ? '' : ackedAliases[key])) return;
-            updates['aliases/' + key] = localAliases[key];
-            any = true;
-        });
 
         if (!any) return null;
         updates.schemaVersion = SCHEMA_VERSION;
@@ -897,7 +861,6 @@
         if (updates.scores) raw.scores = updates.scores;
         if (updates.history) raw.history = updates.history;
         if (updates.rooms) raw.rooms = updates.rooms;
-        if (state && state.aliases && Object.keys(cloneAliases(state.aliases)).length) raw.aliases = cloneAliases(state.aliases);
         var live = normalizeLive(state && state.live);
         if (live.step || live.sessionId || live.updatedAt) raw.live = live;
         return raw;
@@ -1001,7 +964,7 @@
 
     function groupRestPatches(updates) {
         var top = {};
-        var collections = { players: {}, scores: {}, history: {}, aliases: {} };
+        var collections = { players: {}, scores: {}, history: {} };
         var extras = [];
         Object.keys(updates || {}).forEach(function (path) {
             var parts = String(path).split('/');
@@ -1017,7 +980,7 @@
         });
         var patches = [];
         if (Object.keys(top).length) patches.push({ path: '', method: 'PATCH', body: top });
-        ['players', 'scores', 'history', 'aliases'].forEach(function (name) {
+        ['players', 'scores', 'history'].forEach(function (name) {
             if (Object.keys(collections[name]).length) {
                 patches.push({ path: name, method: 'PATCH', body: collections[name] });
             }
