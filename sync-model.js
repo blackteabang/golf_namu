@@ -87,11 +87,17 @@
         return Number.isNaN(n) ? 0 : n;
     }
 
-    function mulliganOf(player) {
-        if (!player || player.mulligan == null || player.mulligan === '' || isNaN(player.mulligan)) return 0;
+    // 비어 있으면 null(계산은 0). 0은 입력칸에 남긴 값이라 null과 구분한다.
+    function storedMulligan(player) {
+        if (!player || player.mulligan == null || player.mulligan === '' || isNaN(player.mulligan)) return null;
         var n = parseInt(player.mulligan, 10);
-        if (isNaN(n) || n < 0) return 0;
+        if (isNaN(n) || n < 0) return null;
         return n;
+    }
+
+    function mulliganOf(player) {
+        var n = storedMulligan(player);
+        return n == null ? 0 : n;
     }
 
     function explicitStrokes(player) {
@@ -101,9 +107,10 @@
 
     function clonePlayer(player) {
         if (!player) return player;
-        var mulligan = mulliganOf(player);
+        var stored = storedMulligan(player);
+        var used = stored == null ? 0 : stored;
         var strokes = explicitStrokes(player);
-        var score = strokes != null ? strokes - mulligan : (hasScore(player) ? Number(player.score) : null);
+        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
         return {
             id: normalizeId(player.id),
             name: player.name || '',
@@ -112,7 +119,7 @@
             updatedAt: Number(player.updatedAt) || 0,
             score: score,
             strokes: strokes,
-            mulligan: mulligan,
+            mulligan: stored,
             scoreUpdatedAt: Number(player.scoreUpdatedAt) || 0
         };
     }
@@ -287,15 +294,16 @@
     function serverScore(player) {
         if (!player) return null;
         var strokes = explicitStrokes(player);
-        var mulligan = mulliganOf(player);
-        var score = strokes != null ? strokes - mulligan : (hasScore(player) ? Number(player.score) : null);
+        var stored = storedMulligan(player);
+        var used = stored == null ? 0 : stored;
+        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
         if (score == null) return null;
         var body = {
             score: score,
             updatedAt: Number(player.scoreUpdatedAt) || 0
         };
         if (strokes != null) body.strokes = strokes;
-        if (mulligan > 0) body.mulligan = mulligan;
+        if (stored != null) body.mulligan = stored;
         return body;
     }
 
@@ -318,7 +326,7 @@
         var right = b ? serverScore(b) : null;
         if (!left && !right) return true;
         if (!left || !right) return false;
-        return left.score === right.score && left.updatedAt === right.updatedAt && (left.strokes == null ? null : left.strokes) === (right.strokes == null ? null : right.strokes) && (left.mulligan || 0) === (right.mulligan || 0);
+        return left.score === right.score && left.updatedAt === right.updatedAt && (left.strokes == null ? null : left.strokes) === (right.strokes == null ? null : right.strokes) && storedMulligan(left) === storedMulligan(right);
     }
 
     function sameHistory(a, b) {
@@ -353,7 +361,7 @@
         if (leftHas !== rightHas) return true;
         if (leftHas && Number(player.score) !== Number(other.score)) return true;
         if (explicitStrokes(player) !== explicitStrokes(other)) return true;
-        return mulliganOf(player) !== mulliganOf(other);
+        return storedMulligan(player) !== storedMulligan(other);
     }
 
     function stateFromSnapshot(raw) {
@@ -391,13 +399,13 @@
             var score = null;
             var scoreUpdatedAt = 0;
             var strokes = null;
-            var mulligan = 0;
+            var mulligan = null;
             if (scoreNode && typeof scoreNode === 'object' && hasScore(scoreNode)) {
                 score = Number(scoreNode.score);
                 scoreUpdatedAt = Number(scoreNode.updatedAt) || 0;
                 if (scoreNode.strokes != null && scoreNode.strokes !== '' && !isNaN(scoreNode.strokes)) strokes = Number(scoreNode.strokes);
-                mulligan = mulliganOf(scoreNode);
-                if (strokes != null) score = strokes - mulligan;
+                mulligan = storedMulligan(scoreNode);
+                if (strokes != null) score = strokes - (mulligan == null ? 0 : mulligan);
             } else if (scoreNode != null && scoreNode !== '' && !isNaN(Number(scoreNode)) && typeof scoreNode !== 'object') {
                 score = Number(scoreNode);
             } else if (hasScore(player)) {
@@ -503,12 +511,13 @@
 
     function scoreTuple(player) {
         var strokes = explicitStrokes(player);
-        var mulligan = mulliganOf(player);
-        var score = strokes != null ? strokes - mulligan : (hasScore(player) ? Number(player.score) : null);
+        var stored = storedMulligan(player);
+        var used = stored == null ? 0 : stored;
+        var score = strokes != null ? strokes - used : (hasScore(player) ? Number(player.score) : null);
         return {
             score: score,
             strokes: strokes,
-            mulligan: mulligan,
+            mulligan: stored,
             scoreUpdatedAt: Number(player && player.scoreUpdatedAt) || 0
         };
     }
@@ -707,7 +716,7 @@
             updatedAt: Math.max(Number(current.updatedAt) || 0, Number(next.updatedAt) || 0),
             score: hasScore(scoreSource) ? Number(scoreSource.score) : null,
             strokes: explicitStrokes(scoreSource),
-            mulligan: mulliganOf(scoreSource),
+            mulligan: storedMulligan(scoreSource),
             scoreUpdatedAt: Math.max(Number(current.scoreUpdatedAt) || 0, Number(next.scoreUpdatedAt) || 0)
         });
     }

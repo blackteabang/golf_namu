@@ -628,7 +628,28 @@ assert.equal(GolfSync.REST_POLL_MS, 1500);
     }).state.players[0];
     assert.equal(legacy.score, 12);
     assert.equal(legacy.strokes, null);
-    assert.equal(legacy.mulligan, 0);
+    assert.equal(legacy.mulligan, null);
+
+    const zeroLocal = state([player(1, '민수', 11, 85, { updatedAt: 1, scoreUpdatedAt: 20 })]);
+    zeroLocal.players[0].strokes = 85;
+    zeroLocal.players[0].mulligan = 0;
+    const zeroAcked = state([player(1, '민수', 11, 85, { updatedAt: 1, scoreUpdatedAt: 20 })]);
+    zeroAcked.players[0].strokes = 85;
+    const zeroUpdates = diffUpdates(zeroLocal, zeroAcked);
+    jsonEqual(zeroUpdates['scores/1'], { score: 85, strokes: 85, mulligan: 0, updatedAt: 20 });
+    const zeroRound = stateFromSnapshot({
+        schemaVersion: 2,
+        players: { 1: { id: 1, name: '민수', handy: 11, isActive: true, updatedAt: 1 } },
+        scores: { 1: zeroUpdates['scores/1'] }
+    }).state.players[0];
+    assert.equal(zeroRound.mulligan, 0);
+    assert.equal(zeroRound.score, 85);
+    const cleared = state([player(1, '민수', 11, 85, { updatedAt: 1, scoreUpdatedAt: 20 })]);
+    cleared.players[0].strokes = 85;
+    cleared.players[0].mulligan = null;
+    const clearUpdates = diffUpdates(cleared, { players: [zeroRound], rooms: [], history: [], roomsUpdatedAt: 0 });
+    assert.equal(Object.prototype.hasOwnProperty.call(clearUpdates['scores/1'], 'mulligan'), false);
+    assert.equal(clearUpdates['scores/1'].score, 85);
 }
 
 console.log('sync-model tests passed');

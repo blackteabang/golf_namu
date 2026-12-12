@@ -1,6 +1,6 @@
 const app = {
     // 푸터에 보이는 버전. 캐시된 예전 스크립트면 이 숫자가 안 바뀐다.
-    APP_VERSION: '20261212d',
+    APP_VERSION: '20261212e',
     playerQuery: '',
     // 👥 선수들의 정보(이름, 핸디캡 등)를 담아둘 빈 바구니(배열)예요.
     players: [],
@@ -259,7 +259,7 @@ const app = {
             handy,
             score: null,
             strokes: null,
-            mulligan: 0,
+            mulligan: null,
             isActive: true,
             updatedAt: Date.now(),
             scoreUpdatedAt: 0
@@ -504,7 +504,7 @@ const app = {
         activePlayers.forEach(p => {
             p.score = null;
             p.strokes = null;
-            p.mulligan = 0;
+            p.mulligan = null;
             p.scoreUpdatedAt = scoredAt;
         });
         
@@ -792,9 +792,10 @@ const app = {
     },
 
     // 📝 선수가 골프공을 친 횟수(타수)를 적었을 때, 그 숫자를 저장하는 기능이에요.
+    // 빈 칸은 0으로 계산하고, 직접 넣은 0은 '0'으로 남긴다.
     mulliganDisplay(player) {
-        const n = GolfScore.parseMulligan(player && player.mulligan);
-        return n > 0 ? String(n) : '';
+        if (!player || player.mulligan == null || player.mulligan === '') return '';
+        return String(GolfScore.parseMulligan(player.mulligan));
     },
 
     strokeDisplay(player) {
@@ -805,8 +806,9 @@ const app = {
     },
 
     applyMulliganScore(player) {
-        const mulligan = GolfScore.parseMulligan(player.mulligan);
-        player.mulligan = mulligan;
+        const unset = player.mulligan == null || player.mulligan === '';
+        const mulligan = unset ? 0 : GolfScore.parseMulligan(player.mulligan);
+        player.mulligan = unset ? null : mulligan;
         if (player.strokes === null || player.strokes === undefined || player.strokes === '' || isNaN(player.strokes)) {
             player.strokes = null;
             player.score = null;
@@ -832,7 +834,8 @@ const app = {
         if ((player.strokes === null || player.strokes === undefined || player.strokes === '') && this.hasScore(player)) {
             player.strokes = player.score;
         }
-        player.mulligan = GolfScore.parseMulligan(value);
+        if (value == null || String(value).trim() === '') player.mulligan = null;
+        else player.mulligan = GolfScore.parseMulligan(value);
         this.applyMulliganScore(player);
         player.scoreUpdatedAt = Date.now();
         this.saveToStorage();
@@ -848,8 +851,13 @@ const app = {
             value: this.mulliganDisplay(player),
             onConfirm: (val) => {
                 const trimmed = String(val !== undefined && val !== null ? val : '').trim();
-                const mulligan = trimmed === '' ? 0 : GolfScore.parseMulligan(trimmed);
-                if (inputEl) inputEl.value = mulligan > 0 ? String(mulligan) : '';
+                if (trimmed === '') {
+                    if (inputEl) inputEl.value = '';
+                    this.updateMulligan(playerId, null);
+                    return;
+                }
+                const mulligan = GolfScore.parseMulligan(trimmed);
+                if (inputEl) inputEl.value = String(mulligan);
                 this.updateMulligan(playerId, mulligan);
             }
         });
@@ -1393,7 +1401,7 @@ const app = {
                 <div class="history-player-row${rank === 1 ? ' winner' : ''}">
                     <span class="rank${place}">${rank}위</span>
                     <span class="name">${this.escapeHtml(p.name)}</span>
-                    <span class="stats">오버파: ${GolfScore.formatPlayerStrokes(p)} | H: ${p.handy} | <span class="net">스코어: ${score}</span></span>
+                    <span class="stats">H: ${p.handy} | 오버파: ${GolfScore.formatPlayerStrokes(p)} | <span class="net">스코어: ${score}</span></span>
                 </div>`;
             }).join('');
             const winners = ranking.players.filter((_, i) => ranking.ranks[i] === 1);
@@ -1443,8 +1451,8 @@ const app = {
             tr.innerHTML = `
                 <td>${rank}</td>
                 <td>${this.escapeHtml(player.name)}</td>
-                <td>${scoreDisplay}</td>
                 <td>${player.handy}</td>
+                <td class="over-par">${scoreDisplay}</td>
                 <td style="font-weight: 700; color: var(--primary-light)">${finalScoreDisplay}</td>
             `;
             this.resultsBody.appendChild(tr);
@@ -2592,6 +2600,23 @@ const app = {
         if (!this.gameSessionId && this.rooms && this.rooms.length > 0) {
             this.continueGameSession();
         }
+        this.migrateImplicitMulligan();
+    },
+
+    // 예전 저장은 멀을 항상 0으로 두었고, 그 0은 빈 칸이었다. 한 번만 null로 바꾼다.
+    migrateImplicitMulligan() {
+        if (this.lsGet('golf_bet_mulligan_explicit_v') === '1') return;
+        const clear = (player) => {
+            if (!player) return;
+            if (player.mulligan === 0 || player.mulligan === '0') player.mulligan = null;
+        };
+        (this.players || []).forEach(clear);
+        if (this.sync && this.sync.lastGood && this.sync.lastGood.players) {
+            this.sync.lastGood.players.forEach(clear);
+        }
+        this.persistLocalOnly();
+        this.persistSyncMeta();
+        this.lsSet('golf_bet_mulligan_explicit_v', '1');
     },
 
     // 🔄 모든 걸 지우고 완전히 처음부터 새 게임을 시작하는 버튼이에요!
@@ -2602,7 +2627,7 @@ const app = {
             this.players.forEach(p => {
                 p.score = null;
                 p.strokes = null;
-                p.mulligan = 0;
+                p.mulligan = null;
                 p.scoreUpdatedAt = clearedAt;
             });
             this.rooms = [];
